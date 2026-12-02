@@ -19,7 +19,7 @@ class SchemaInvariantsIntegrationTest extends AbstractIntegrationTest {
     void allMigrationsApplied() {
         List<String> versions = ownerJdbc().queryForList(
                 "SELECT version FROM payroll.flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank", String.class);
-        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7");
+        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8");
     }
 
     @Test

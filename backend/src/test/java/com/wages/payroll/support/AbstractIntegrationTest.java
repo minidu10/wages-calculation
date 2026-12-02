@@ -40,6 +40,14 @@ public abstract class AbstractIntegrationTest {
     protected static final String APP_USER = "payroll_app";
     private static final String OWNER_PASSWORD = "owner-" + UUID.randomUUID();
     private static final String APP_PASSWORD = "app-" + UUID.randomUUID();
+    private static final String FIELD_KEY = randomKey();
+    private static final String BLIND_INDEX_KEY = randomKey();
+
+    private static String randomKey() {
+        byte[] key = new byte[32];
+        new java.security.SecureRandom().nextBytes(key);
+        return java.util.Base64.getEncoder().encodeToString(key);
+    }
 
     private static final Path INIT_SCRIPT = Path.of("..", "infra", "postgres", "init", "01-roles-and-databases.sh");
 
@@ -68,6 +76,8 @@ public abstract class AbstractIntegrationTest {
         registry.add("spring.flyway.placeholders.app_role", () -> APP_USER);
         registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> TestJwtIssuer.ISSUER);
         registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", JWT::jwkSetUri);
+        registry.add("payroll.crypto.field-key", () -> FIELD_KEY);
+        registry.add("payroll.crypto.blind-index-key", () -> BLIND_INDEX_KEY);
     }
 
     protected static String jdbcUrl() {

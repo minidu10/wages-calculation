@@ -37,6 +37,27 @@ jobs:
           path: backend/target/surefire-reports/
           retention-days: 7
 
+  web-portal:
+    name: Web portal (typecheck, unit tests, build, audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web-portal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web-portal/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+
   infra:
     name: Infra config checks
     runs-on: ubuntu-latest
@@ -47,6 +68,8 @@ jobs:
         run: docker compose --env-file .env.example config --quiet
       - name: Shell script syntax
         run: for f in $(git ls-files '*.sh'); do bash -n "$f"; done
+      - name: Python scripts compile
+        run: python3 -m py_compile infra/scripts/*.py
       - name: Keycloak realm is valid JSON
         run: python3 -m json.tool infra/keycloak/import/realm-payroll.json > /dev/null
 

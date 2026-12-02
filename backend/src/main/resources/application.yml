@@ -52,6 +52,14 @@ spring:
     problemdetails:
       enabled: true
 
+payroll:
+  business-zone: Asia/Colombo
+  crypto:
+    # base64 of 32 random bytes each; the two keys MUST differ. No defaults: startup fails if unset.
+    field-key: ${PAYROLL_FIELD_KEY:}
+    field-key-id: 1
+    blind-index-key: ${PAYROLL_BLIND_INDEX_KEY:}
+
 server:
   port: ${SERVER_PORT:8080}
   error:
