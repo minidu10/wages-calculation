@@ -1,0 +1,481 @@
+{
+  "realm": "payroll",
+  "displayName": "Payroll System (LOCAL DEV)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "minimumQuickLoginWaitSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "passwordPolicy": "length(12) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername and passwordHistory(5)",
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      {
+        "name": "MFA_REQUIRED",
+        "description": "Marker role: login requires TOTP. Granted via Head Office composites."
+      },
+      {
+        "name": "MAIN_HR",
+        "description": "Employee master, fingerprint uploads, review queue, leave/advances/loans",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "WAGES_MAKER",
+        "description": "Proposes rates, runs payroll engines, locks periods, exports reports",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "FINANCE_APPROVER",
+        "description": "Maker-checker approver for rate changes, bonuses and post-lock adjustments",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "SYSTEM_ADMIN",
+        "description": "Keycloak users, device registration/revocation, system health. No payroll edits",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "MFA_REQUIRED"
+          ]
+        }
+      },
+      {
+        "name": "PLACE_MANAGER",
+        "description": "Mobile: allocations, transfers, stop times, extra work for assigned place_id"
+      },
+      {
+        "name": "TRANSPORT_MANAGER",
+        "description": "Mobile/Web: transport trips, crews, slips and odometer readings"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "payroll-web",
+      "name": "Head Office Web Portal",
+      "description": "React SPA, Authorization Code + PKCE",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5173/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-payroll-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "payroll-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "place_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "place_id",
+            "claim.name": "place_id",
+            "jsonType.label": "long",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "false"
+          }
+        }
+      ],
+      "rootUrl": "http://localhost:5173",
+      "redirectUris": [
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173"
+      ]
+    },
+    {
+      "clientId": "payroll-mobile",
+      "name": "Field Mobile App",
+      "description": "Flutter app, Authorization Code + PKCE",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-payroll-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "payroll-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "place_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "place_id",
+            "claim.name": "place_id",
+            "jsonType.label": "long",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "false"
+          }
+        }
+      ],
+      "redirectUris": [
+        "com.wages.payroll.mobile:/oauth2redirect"
+      ],
+      "webOrigins": []
+    },
+    {
+      "clientId": "payroll-dev-cli",
+      "name": "LOCAL DEV ONLY - token helper",
+      "description": "Password grant for local smoke tests. MUST NOT exist in any non-local realm.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-payroll-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "payroll-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "place_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "place_id",
+            "claim.name": "place_id",
+            "jsonType.label": "long",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "false"
+          }
+        }
+      ],
+      "webOrigins": []
+    }
+  ],
+  "browserFlow": "browser-head-office-mfa",
+  "authenticationFlows": [
+    {
+      "alias": "browser-head-office-mfa",
+      "description": "Cookie or forms; TOTP mandatory for Head Office roles",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "browser-head-office-mfa forms",
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "browser-head-office-mfa forms",
+      "description": "Username/password then conditional TOTP",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticatorFlow": true,
+          "flowAlias": "browser-head-office-mfa otp",
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "browser-head-office-mfa otp",
+      "description": "TOTP when user has MFA_REQUIRED",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "mfa-required-role",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "mfa-required-role",
+      "config": {
+        "condUserRole": "MFA_REQUIRED",
+        "negate": "false"
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"validations\": {\"length\": {\"min\": 3, \"max\": 255}, \"username-prohibited-characters\": {}, \"up-username-not-idn-homograph\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"email\", \"displayName\": \"${email}\", \"validations\": {\"email\": {}, \"length\": {\"max\": 255}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"validations\": {\"length\": {\"max\": 255}, \"person-name-prohibited-characters\": {}}, \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}, \"multivalued\": false}, {\"name\": \"place_id\", \"displayName\": \"Assigned place ID\", \"validations\": {\"integer\": {\"min\": 1}}, \"permissions\": {\"view\": [\"admin\"], \"edit\": [\"admin\"]}, \"multivalued\": false}], \"groups\": [{\"name\": \"user-metadata\", \"displayHeader\": \"User metadata\", \"displayDescription\": \"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "hr.dev",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "MainHR",
+      "email": "hr.dev@payroll.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-Only-Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "MAIN_HR"
+      ]
+    },
+    {
+      "username": "wages.dev",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "WagesMaker",
+      "email": "wages.dev@payroll.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-Only-Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "WAGES_MAKER"
+      ]
+    },
+    {
+      "username": "finance.dev",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "FinanceApprover",
+      "email": "finance.dev@payroll.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-Only-Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "FINANCE_APPROVER"
+      ]
+    },
+    {
+      "username": "sysadmin.dev",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "SystemAdmin",
+      "email": "sysadmin.dev@payroll.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-Only-Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "SYSTEM_ADMIN"
+      ]
+    },
+    {
+      "username": "pm.place1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "PlaceManagerOne",
+      "email": "pm.place1@payroll.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-Only-Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PLACE_MANAGER"
+      ],
+      "attributes": {
+        "place_id": [
+          "1"
+        ]
+      }
+    },
+    {
+      "username": "pm.place2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "PlaceManagerTwo",
+      "email": "pm.place2@payroll.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-Only-Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PLACE_MANAGER"
+      ],
+      "attributes": {
+        "place_id": [
+          "2"
+        ]
+      }
+    },
+    {
+      "username": "tm.dev",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "TransportManager",
+      "email": "tm.dev@payroll.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Dev-Only-Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "TRANSPORT_MANAGER"
+      ],
+      "attributes": {
+        "place_id": [
+          "1"
+        ]
+      }
+    }
+  ]
+}

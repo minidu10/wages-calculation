@@ -1,0 +1,70 @@
+# Local values come from the repo-root .env (git-ignored); in other environments set real
+# environment variables. Database passwords have no defaults: startup fails if missing.
+spring:
+  application:
+    name: payroll-backend
+  config:
+    import: optional:file:../.env[.properties]
+  threads:
+    virtual:
+      enabled: true
+
+  # Runtime connection: least-privilege role, subject to Row-Level Security.
+  datasource:
+    url: ${PAYROLL_DB_URL:jdbc:postgresql://localhost:15432/payroll?currentSchema=payroll}
+    username: ${PAYROLL_APP_DB_USER:payroll_app}
+    password: ${PAYROLL_APP_DB_PASSWORD}
+    hikari:
+      pool-name: payroll-app
+      maximum-pool-size: 10
+      # auto-commit must stay true: RlsContextDataSource sets session context at checkout.
+
+  # Migrations run as the schema owner over a separate, Flyway-only connection.
+  flyway:
+    user: ${PAYROLL_OWNER_DB_USER:payroll_owner}
+    password: ${PAYROLL_OWNER_DB_PASSWORD}
+    schemas: payroll
+    locations: classpath:db/migration
+    clean-disabled: true
+    validate-migration-naming: true
+    placeholders:
+      app_role: ${PAYROLL_APP_DB_USER:payroll_app}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: payroll
+        jdbc:
+          time_zone: UTC
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/payroll}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/payroll/protocol/openid-connect/certs}
+          audiences: payroll-api
+
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
